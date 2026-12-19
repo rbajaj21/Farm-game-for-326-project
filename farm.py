@@ -1,5 +1,8 @@
 #Rijool Bajaj Final Project
 
+
+import re
+
 class crops:
     def __init__(self, name, cost, growing_days, selling_prices):
         self.name = name
@@ -79,3 +82,76 @@ class player:
         for crop in self.field:
             crop.grow()
         self.day += 1
+    
+expressions = r"^([a-z]+)(\s+([a-z]+))?$"
+
+
+def show_help():
+    print("Commands:")
+    print("shop            shows what you can plant")
+    print("plant <crop>    plant a crop, for example: plant pumpkin")
+    print("water           waters every crop you have")
+    print("field           shows your crops")
+    print("harvest         pick and sell ready crops")
+    print("sleep           go to the next day")
+    print("quit            end the game :( ")
+    
+
+def show_shop():
+    all_crops = [crop_class() for crop_class in CROPS_NAME.values()]
+    for crop in sorted(all_crops, key=lambda crop: crop.cost):
+        print(f"{crop.name}: costs ${crop.cost}, This crop grows in {crop.growing_days} days, and sells for ${crop.selling_prices}")
+
+
+def show_field(farmer):
+    if len(farmer.field) == 0:
+        print("Your field is currently empty. :( ")
+    for crop in farmer.field:
+        print(f"{crop}")
+        
+def play(farm_owner, season_length_left):
+    print(f"Welcome to your farm, {farm_owner.name}! You have {season_length_left} days.")
+    show_help()
+    while farm_owner.day <= season_length_left:
+        farm_owner_input = input(f"\nDay {farm_owner.day} | ${farm_owner.money} > ").strip().lower()
+        match = re.search(expressions, farm_owner_input)
+        if match is None:
+            print("I didnt understand that. Type 'help' to see commands.")
+            continue
+        action = match.group(1)
+        crop_name = match.group(3)
+        try:
+            if action == "help":
+                show_help()
+            elif action == "shop":
+                show_shop()
+            elif action == "plant":
+                if crop_name is None:
+                    raise ValueError("what are you trying to plant? Try 'plant wheat'.")
+                crop = farm_owner.plant(crop_name)
+                print(f"Planted {crop.name}! You have ${farm_owner.money} left.")
+            elif action == "water":
+                farm_owner.water_all()
+                print("You watered all your crops.")
+            elif action == "field":
+                show_field(farm_owner)
+            elif action == "harvest":
+                profit_earned = farm_owner.harvest()
+                if profit_earned == 0:
+                    print("Nothing is ready to harvest yet. :( ")
+                else:
+                    print(f"Harvested! +${profit_earned}. You have ${farm_owner.money}.")
+            elif action == "sleep":
+                farm_owner.sleep()
+                print(f"Good night, sleep well! :D It's now day {farm_owner.day}.")
+            elif action == "quit":
+                break
+            else:
+                raise ValueError(f'"{action}" is not a command. Type "help".')
+        except ValueError as error:
+            print(f"{error}")
+    print(f"Game over! {farm_owner.name} finished with ${farm_owner.money}.")
+    print(f"Harvested: {farm_owner.field_harvested}")
+
+
+if __name__ == "__main__":
