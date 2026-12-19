@@ -45,4 +45,37 @@ class player:
         self.field =[]
         self.field_harvested = {}
         
-    def plant
+    def plant(self, crop_name):
+        if crop_name not in CROPS_NAME:
+           raise ValueError(f'"{crop_name}" is not a crop in this game :(). Type "shop" to see crops. :D')
+        crop = CROPS_NAME[crop_name]()
+        if crop.cost > self.money:
+            raise ValueError(f"You do not have enough money yet! :( {crop_name} costs ${crop.cost}, you have ${self.money}.")
+        self.money -= crop.cost
+        self.field.append(crop)
+        return crop
+
+    def water_all(self):
+        for crop in self.field:
+            crop.water()
+
+    def harvest(self):
+        still_growing = []
+        earned = 0
+        for crop in self.field:
+            if crop.crop_ready():
+                earned += crop.selling_prices
+                if crop.name in self.field_harvested:
+                    self.field_harvested[crop.name] += 1
+                else:
+                    self.field_harvested[crop.name] = 1
+            else:
+                still_growing.append(crop)
+        self.field = still_growing
+        self.money += earned
+        return earned
+
+    def sleep(self):
+        for crop in self.field:
+            crop.grow()
+        self.day += 1
