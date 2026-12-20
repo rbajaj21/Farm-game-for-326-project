@@ -6,8 +6,14 @@ import pandas as pd
 import re
 import requests
 from bs4 import BeautifulSoup
-
+#not sure if I needed doc strings as it didn't say but I added it in case :D
 class crops:
+    """ This is how the crop can plant water grow and sell over time
+    name is a string for the users name, the cost is the int and shows the money needed to plant each crop
+    growing days is how long it takes the plant to grow.
+    selling prices shows how much the crop sells for.
+    days plants grew shows how long the plants been growing.
+    water plants checks if it was watered or not."""
     def __init__(self, name, cost, growing_days, selling_prices):
         self.name = name
         self.cost = cost
@@ -17,28 +23,36 @@ class crops:
         self.water_plants = False
         
     def water(self):
+        """This waters the crop"""
         self.water_plants = True
     def grow(self):
+        """This grows the crops"""
         if self.water_plants:
             self.days_plants_grew += 1 
         self.water_plants = False
     def crop_ready(self):
+        """this checks if the crops is ready or not to be harvested"""
         return self.days_plants_grew >= self.growing_days
     def __str__(self):
+        """This shows the crops progress over time :D"""
         if self.crop_ready():
             return f"{self.name} (ready to be harvested! :DDD)"
         return f"{self.name} ({self.days_plants_grew}/{self.growing_days} days)"
 
 class Wheat(crops):
+    """This is wheat which costs 4 dollars to buy, takes 2 days to grow and sells for 14"""
     def __init__(self) -> None:
         super().__init__("wheat", 4, 2, 14)
 class Potato(crops):
+    """This is Potato which costs 7 dollars to buy, takes 3 days to grow and sells for 22"""
     def __init__(self) -> None:
         super().__init__("potato", 7, 3, 22)
 class Pumpkin(crops):
+    """This is pumpkin which costs 15 to buy takes 5 days and sells for 50"""
     def __init__(self) -> None:
         super().__init__("pumpkin", 15, 5, 50)
 class Corn(crops):
+    """This is corn which costs 20 dollars, takes 7 days to grow and sells for 70"""
     def __init__(self) -> None:
         super().__init__("corn", 20, 7, 70)
 CROPS_NAME = {"wheat": Wheat, "potato": Potato, "pumpkin": Pumpkin, "corn": Corn,}
@@ -48,6 +62,7 @@ WEATHER = ("https://api.open-meteo.com/v1/forecast?latitude=39&longitude=-76.94&
 CROP_INFO = {"wheat": "Wheat", "potato": "Potato", "pumpkin": "Pumpkin", "corn": "Corn",}
 
 def forecast():
+    """This uses the api to find out the weather here at college park and puts it into the game"""
     try:
         data = requests.get(WEATHER, timeout=5).json()
         return data["daily"]["precipitation_sum"]
@@ -55,6 +70,7 @@ def forecast():
         return None
 
 def is_it_raining(forecast, day):
+    """Checks if its raining here and puts it in the game """
     if forecast is None or day > len(forecast):
         return False
     return forecast[day - 1] > 0
@@ -80,6 +96,14 @@ def crop_info(crop_name):
     raise ValueError("Couldn't find anything about that crop")
 
 class player:
+    """This is the user/farmer playing the game
+    name is the name of the user/farmer
+    money is the money counted they have
+    day is for the current day
+    field shows which crops they have planted on there field so far 
+    field harvested is to show what plants they already have harvested
+    and lastly sales made is to show the profit and sales they made """
+    
     def __init__(self, name, money=30):
         self.name = name
         self.money = money
@@ -89,6 +113,7 @@ class player:
         self.sales_made = []
         
     def plant(self, crop_name):
+        """buys the plants the crop the user wanted """
         if crop_name not in CROPS_NAME:
            raise ValueError(f'"{crop_name}" is not a crop in this game :(). Type "shop" to see crops. :D')
         crop = CROPS_NAME[crop_name]()
@@ -98,7 +123,13 @@ class player:
         self.field.append(crop)
         return crop
     
+    def water_all(self):
+        """ waters all the crops"""
+        for crop in self.field:
+            crop.water()
+                    
     def harvest(self):
+        """This sells any crops which are ready"""
         still_growing = []
         earned = 0
         for crop in self.field:
@@ -116,6 +147,7 @@ class player:
         return earned
 
     def sleep(self):
+        """This ends the day and makes each crop grow by 1 day"""
         for crop in self.field:
             crop.grow()
         self.day += 1
@@ -123,6 +155,7 @@ class player:
     
 #I used our energy homework for this whole part as it was basically the same thing
 class FarmDB:
+    """Just like the other hw this is the sql database for the users/players sales"""
     def __init__(self, sales):
         self.conn = sqlite3.connect(":memory:")
         self.read(sales)
@@ -263,8 +296,8 @@ def play(farm_owner, season_length_left):
 #got all of this from the tuition homework and the energy homework as well
 def parse_args(arglist):
     parser = ArgumentParser()
-    parser.add_argument(default="Farmer", help="the farmer's name")
-    parser.add_argument(type=int, default=7, help="how many days the game lasts")
+    parser.add_argument("--name", default="Farmer", help="the farmer's/users name")
+    parser.add_argument("--days",type=int, default=7, help="how many days the game lasts")
     return parser.parse_args(arglist)
 
 
